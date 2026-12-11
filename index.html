@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CROSSFIRE // Split-Screen Tactical Arena</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top Center Match Bar (visible during gameplay) -->
+    <div id="top-bar" class="hidden">
+      <div class="top-bar-group">
+        <span id="p1-score-badge" class="score-badge p1-badge">P1: 0</span>
+      </div>
+      <div class="top-bar-center">
+        <span id="mode-label">1v1 PVP DUEL</span>
+        <span id="match-status-label">ROUND 1 / 5</span>
+      </div>
+      <div class="top-bar-group">
+        <span id="p2-score-badge" class="score-badge p2-badge">P2: 0</span>
+      </div>
+      <div class="top-bar-actions">
+        <button id="mute-btn" class="hud-btn" title="Toggle Sound (M)">SFX: ON</button>
+        <button id="pause-btn" class="hud-btn" title="Pause (Esc)">PAUSE</button>
+      </div>
+    </div>
+
+    <!-- Transient Round / Wave Banner -->
+    <div id="banner-overlay" class="hidden">
+      <div id="banner-title">ROUND 1</div>
+      <div id="banner-subtitle">ELIMINATE OPPONENT</div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="menu-overlay" class="overlay-backdrop">
+      <div class="tactical-panel menu-panel">
+        <div class="panel-header">
+          <div class="tag-line">LOCAL 2-PLAYER SPLIT-SCREEN COMBAT</div>
+          <h1>CROSSFIRE <span class="accent">// ARENA</span></h1>
+        </div>
+
+        <div class="config-grid">
+          <div class="config-section">
+            <label class="section-label">GAME MODE</label>
+            <div class="selector-row" id="mode-selector">
+              <button class="select-btn active" data-mode="pvp">
+                <span class="btn-title">1v1 PvP DUEL</span>
+                <span class="btn-desc">Best of 5 rounds · Tactical pickups</span>
+              </button>
+              <button class="select-btn" data-mode="coop">
+                <span class="btn-title">2P CO-OP SURVIVAL</span>
+                <span class="btn-desc">Defend against escalating enemy waves</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <label class="section-label">ARENA MAP</label>
+            <div class="selector-row" id="map-selector">
+              <button class="select-btn active" data-map="compound">
+                <span class="btn-title">COMPOUND</span>
+                <span class="btn-desc">Open courtyard · Bunkers &amp; crates</span>
+              </button>
+              <button class="select-btn" data-map="warehouse">
+                <span class="btn-title">WAREHOUSE</span>
+                <span class="btn-desc">Tight CQB corridors · Supply lanes</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="options-row">
+          <label class="toggle-option" for="p1-mouse-toggle">
+            <input type="checkbox" id="p1-mouse-toggle" />
+            <span class="toggle-box"></span>
+            <span>Enable <strong>Mouse Aim + Left Click Fire</strong> for Player 1 (Left Viewport)</span>
+          </label>
+          <button id="menu-mute-btn" class="hud-btn">SFX: ON</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="controls-card p1-card">
+            <div class="card-title">PLAYER 1 (LEFT SCREEN)</div>
+            <div class="control-list">
+              <div><span>Move</span><kbd>W A S D</kbd></div>
+              <div><span>Aim</span><kbd id="p1-aim-hint">Q / E</kbd></div>
+              <div><span>Fire</span><kbd id="p1-fire-hint">SPACE</kbd></div>
+              <div><span>Reload</span><kbd>R</kbd></div>
+              <div><span>Dash</span><kbd>L-SHIFT</kbd></div>
+              <div><span>Weapons</span><kbd>1 - 4</kbd></div>
+            </div>
+          </div>
+
+          <div class="controls-card p2-card">
+            <div class="card-title">PLAYER 2 (RIGHT SCREEN)</div>
+            <div class="control-list">
+              <div><span>Move</span><kbd>ARROWS</kbd></div>
+              <div><span>Aim</span><kbd>, / .</kbd></div>
+              <div><span>Fire</span><kbd>ENTER or /</kbd></div>
+              <div><span>Reload</span><kbd>' (QUOTE)</kbd></div>
+              <div><span>Dash</span><kbd>R-SHIFT</kbd></div>
+              <div><span>Weapons</span><kbd>[ / ]</kbd></div>
+            </div>
+          </div>
+        </div>
+        <div class="gamepad-note">
+          Dual Gamepads supported automatically (Left Stick: Move · Right Stick: Aim · RT: Fire · X: Reload · LB: Dash · Y: Switch Weapon)
+        </div>
+
+        <button id="start-btn" class="primary-btn">DEPLOY TO ARENA</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay-backdrop hidden">
+      <div class="tactical-panel modal-panel">
+        <h2>MATCH PAUSED</h2>
+        <p class="modal-sub">Press <kbd>ESC</kbd> or <kbd>P</kbd> to resume combat</p>
+        <div class="modal-actions">
+          <button id="resume-btn" class="primary-btn">RESUME</button>
+          <button id="restart-btn" class="secondary-btn">RESTART MATCH</button>
+          <button id="pause-menu-btn" class="secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay-backdrop hidden">
+      <div class="tactical-panel modal-panel">
+        <div id="gameover-tag" class="tag-line">MISSION COMPLETE</div>
+        <h2 id="gameover-title">PLAYER 1 VICTORY</h2>
+        <div id="gameover-stats" class="stats-grid"></div>
+        <div class="modal-actions">
+          <button id="rematch-btn" class="primary-btn">PLAY AGAIN</button>
+          <button id="gameover-menu-btn" class="secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load scripts in dependency order (compatible with file:// and http://) -->
+  <script defer src="src/constants.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/input.js"></script>
+  <script defer src="src/map.js"></script>
+  <script defer src="src/entities.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/game.js"></script>
+</body>
+</html>
